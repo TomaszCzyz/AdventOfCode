@@ -1,2 +1,4 @@
 #![allow(dead_code)]
+mod day_00;
 mod day_01;
+mod day_02;
