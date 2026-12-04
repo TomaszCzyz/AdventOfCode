@@ -1,8 +1,11 @@
 ///! template
 use std::fs::read_to_string;
 
-fn parse_input(path: &str) -> Vec<u64> {
-    let input_string = read_to_string(path).unwrap();
+fn parse_input(input_type: InputType) -> Vec<u64> {
+    let input_string = match input_type {
+        InputType::FilePath(path) => read_to_string(path).unwrap(),
+        InputType::Raw(input_string) => input_string,
+    };
 
     input_string
         .lines()
@@ -10,13 +13,20 @@ fn parse_input(path: &str) -> Vec<u64> {
         .collect()
 }
 
-fn solve_part_1(path: &str) -> u64 {
-    _ = parse_input(path);
+enum InputType {
+    FilePath(String),
+    Raw(String),
+}
+
+fn solve_part_1(input_type: InputType) -> usize {
+    _ = parse_input(input_type);
+
     todo!()
 }
 
-fn solve_part_2(path: &str) -> u64 {
-    _ = parse_input(path);
+fn solve_part_2(input_type: InputType) -> usize {
+    _ = parse_input(input_type);
+
     todo!()
 }
 
@@ -26,29 +36,29 @@ mod test {
 
     #[test]
     fn part_1_example() {
-        let answer = solve_part_1("./inputs/input_02_example.txt");
-
-        assert_eq!(answer, 0);
+        let input = InputType::Raw("examples".to_string());
+        let answer = solve_part_1(input);
+        assert_eq!(answer, 1);
     }
 
     #[test]
     fn part_1() {
-        let answer = solve_part_1("./inputs/input_02.txt");
-
-        assert_eq!(answer, 0);
+        let input = InputType::FilePath("./inputs/input_00.txt".to_string());
+        let answer = solve_part_1(input);
+        assert_eq!(answer, 1);
     }
 
     #[test]
     fn part_2_example() {
-        let answer = solve_part_2("./inputs/input_02_example.txt");
-
-        assert_eq!(answer, 0);
+        let input = InputType::Raw("examples".to_string());
+        let answer = solve_part_2(input);
+        assert_eq!(answer, 1);
     }
 
     #[test]
     fn part_2() {
-        let answer = solve_part_2("./inputs/input_02.txt");
-
-        assert_eq!(answer, 0);
+        let input = InputType::FilePath("./inputs/input_00.txt".to_string());
+        let answer = solve_part_2(input);
+        assert_eq!(answer, 1);
     }
 }
