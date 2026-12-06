@@ -94,6 +94,7 @@ fn calc_barcode_min_cost(barcode: &DamagedBarcode) -> u64 {
 // o??v???y -> ovyvo
 // ??bg?v?? -> bvbg
 // ??b????? -> b
+#[allow(unused_mut, unused_variables)]
 fn calc_barcode_min_cost_unfinished(barcode: &DamagedBarcode) -> u64 {
     let mut slice_len = 1;
     let mut slice_pos = 0;
