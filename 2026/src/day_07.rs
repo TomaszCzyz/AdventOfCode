@@ -1,5 +1,7 @@
+use std::collections::HashMap;
 ///! template
 use std::fs::read_to_string;
+use std::string::ToString;
 
 #[derive(Debug)]
 enum Instruction {
@@ -8,58 +10,61 @@ enum Instruction {
     Between(String, String),
 }
 
-fn parse_input(input_type: InputType) -> Vec<Instruction> {
+fn parse_input(input_type: InputType) -> HashMap<String, Instruction> {
     let input_string = match input_type {
         InputType::FilePath(path) => read_to_string(path).unwrap(),
         InputType::Raw(input_string) => input_string,
     };
 
-    input_string
-        .lines()
-        .map(|line| {
-            let chars = line.chars();
-            let node = chars.take_while(|c| *c != ' ').collect::<String>();
-            let without_node = line.chars().skip(node.len() + 1).collect::<String>();
+    let mut ins = HashMap::new();
 
-            if without_node.starts_with("is at") {
-                let split = without_node
-                    .chars()
-                    .skip("is at ".len())
-                    .collect::<String>()
-                    .split(',')
-                    .map(|s| s.parse().unwrap())
-                    .collect::<Vec<_>>();
+    input_string.lines().for_each(|line| {
+        let chars = line.chars();
+        let node = chars.take_while(|c| *c != ' ').collect::<String>();
+        let without_node = line.chars().skip(node.len() + 1).collect::<String>();
 
-                Instruction::At(split[0], split[1])
-            } else if without_node.starts_with("is between") {
-                let string = without_node
-                    .chars()
-                    .skip("is between".len())
-                    .collect::<String>();
-                let split = string.split(' ').collect::<Vec<_>>();
+        let i = if without_node.starts_with("is at") {
+            let split = without_node
+                .chars()
+                .skip("is at ".len())
+                .collect::<String>()
+                .split(',')
+                .map(|s| s.parse().unwrap())
+                .collect::<Vec<_>>();
 
-                Instruction::Between(split[0].to_string(), split[2].to_string())
-            } else {
-                // "is"
-                let from_node = without_node
-                    .chars()
-                    .skip_while(|c| *c != 'm')
-                    .skip(2)
-                    .collect::<String>();
+            Instruction::At(split[0], split[1])
+        } else if without_node.starts_with("is between") {
+            let string = without_node
+                .chars()
+                .skip("is between ".len())
+                .collect::<String>();
+            let split = string.split(' ').collect::<Vec<_>>();
 
-                let split = without_node
-                    .chars()
-                    .skip("is ".len())
-                    .take_while(|c| *c != ' ')
-                    .collect::<String>()
-                    .split(',')
-                    .map(|s| s.parse().unwrap())
-                    .collect::<Vec<_>>();
+            Instruction::Between(split[0].to_string(), split[2].to_string())
+        } else {
+            // "is"
+            let from_node = without_node
+                .chars()
+                .skip_while(|c| *c != 'm')
+                .skip(2)
+                .collect::<String>();
 
-                Instruction::From(split[0], split[1], from_node)
-            }
-        })
-        .collect::<Vec<_>>()
+            let split = without_node
+                .chars()
+                .skip("is ".len())
+                .take_while(|c| *c != ' ')
+                .collect::<String>()
+                .split(',')
+                .map(|s| s.parse().unwrap())
+                .collect::<Vec<_>>();
+
+            Instruction::From(split[0], split[1], from_node)
+        };
+
+        ins.insert(node, i);
+    });
+
+    ins
 }
 
 enum InputType {
@@ -67,15 +72,33 @@ enum InputType {
     Raw(String),
 }
 
+const SHOVEL: &str = "SHOVEL";
+
 fn solve_part_1(input_type: InputType) -> usize {
     let instructions = parse_input(input_type);
 
-    let is_at_ins = instructions
-        .iter()
-        .filter(|ins| matches!(ins, Instruction::At(_, _)))
-        .collect::<Vec<_>>();
+    println!("instructions[SHOVEL] {:?}", instructions[SHOVEL]);
 
-    println!("{:?}", instructions);
+    let mut adj_matrix = HashMap::<String, Vec<String>>::new();
+
+    for (from, to_ins) in instructions {
+        match to_ins {
+            Instruction::At(_, _) => {}
+            Instruction::From(_, _, node) => {
+                adj_matrix.insert(from, vec![node]);
+            }
+            Instruction::Between(node_1, node_2) => {
+                adj_matrix.insert(from, vec![node_1, node_2]);
+            }
+        }
+    }
+
+    // let is_at_ins = instructions
+    //     .iter()
+    //     .filter(|ins| matches!(ins, Instruction::At(_, _)))
+    //     .collect::<Vec<_>>();
+
+    // println!("{:?}", instructions);
 
     todo!()
 }
