@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-///! template
 use std::fs::read_to_string;
 use std::ops::Rem;
 
@@ -10,7 +9,6 @@ enum Instruction {
     DivideBy(u64),
     ReplaceDigit(u64, u64),
     ConvertToOct,
-    RemoveLastDigit,
 }
 
 impl Instruction {
@@ -21,7 +19,6 @@ impl Instruction {
             Instruction::DivideBy(d) => input.div_euclid(*d),
             Instruction::ReplaceDigit(from, to) => replace_digits(input, *from, *to),
             Instruction::ConvertToOct => decimal_to_octal(input),
-            Instruction::RemoveLastDigit => input.div_euclid(10),
         }
     }
 }
@@ -50,6 +47,7 @@ fn replace_digits(input: u64, from: u64, to: u64) -> u64 {
     }
     result
 }
+
 fn decimal_to_octal(input: u64) -> u64 {
     let mut bits = Vec::new();
     let mut decimal = input;
@@ -89,7 +87,7 @@ fn parse_input(input_type: InputType) -> Vec<Instruction> {
         .split(" ")
         .map(|part| part.trim_start_matches('[').trim_end_matches(']'))
         .map(|line| match line {
-            "bksp" => Instruction::RemoveLastDigit,
+            "bksp" => Instruction::DivideBy(10),
             "oct" => Instruction::ConvertToOct,
             _ => match line.chars().count() {
                 1 => Instruction::AppendDigit(line.parse().unwrap()),
@@ -139,16 +137,6 @@ fn solve_part_1(input_type: InputType) -> u64 {
     let instructions = parse_input(input_type);
     println!("{:?}", instructions);
 
-    // let start_digits = instructions
-    //     .iter()
-    //     .filter_map(|ins| match ins {
-    //         Instruction::AppendDigit(d) => Some(d),
-    //         _ => None,
-    //     })
-    //     .copied()
-    //     .collect::<Vec<_>>();
-    // let mut numbers = HashSet::<u64>::from_iter(start_digits.iter().cloned());
-
     let mut numbers = HashSet::<u64>::new();
 
     for ins_first in instructions.iter().cloned() {
@@ -167,10 +155,108 @@ fn solve_part_1(input_type: InputType) -> u64 {
     numbers.iter().sum()
 }
 
-fn solve_part_2(input_type: InputType) -> usize {
-    _ = parse_input(input_type);
+#[derive(Copy, Clone)]
+struct Slot {
+    is_visited: bool,
+    was_bkcp_used: bool,
+    was_divide_used: bool,
+    was_forward_instructions_used: bool,
+}
 
-    todo!()
+impl Slot {
+    pub fn empty() -> Self {
+        Self {
+            is_visited: false,
+            was_bkcp_used: false,
+            was_divide_used: false,
+            was_forward_instructions_used: false,
+        }
+    }
+}
+
+fn solve_part_2(input_type: InputType) -> usize {
+    let instructions = parse_input(input_type);
+
+    let divide_ins = instructions
+        .iter()
+        .find(|ins| match ins {
+            Instruction::DivideBy(d) => *d != 10,
+            _ => false,
+        })
+        .unwrap();
+
+    let forward_ins = instructions
+        .iter()
+        .filter(|ins| !matches!(ins, Instruction::DivideBy(_)))
+        .collect::<Vec<_>>();
+
+    // assumption that there is only two backward instruction (it is true for my inputs)
+    let mut slots = [Slot::empty(); 9999 + 1];
+    slots[0] = Slot {
+        is_visited: true,
+        was_bkcp_used: true,
+        was_divide_used: true,
+        was_forward_instructions_used: false,
+    };
+
+    let mut current_pos = 0usize;
+    while current_pos <= 9999 {
+        if !slots[current_pos].is_visited {
+            current_pos += 1;
+            continue;
+        }
+
+        if !slots[current_pos].was_forward_instructions_used {
+            for instruction in forward_ins.iter() {
+                let result = instruction.apply(current_pos as u64) as usize;
+                if result <= 9999 {
+                    slots[result].is_visited = true;
+                }
+            }
+            slots[current_pos].was_forward_instructions_used = true;
+        }
+
+        let mut i = current_pos;
+        while i > 0 {
+            if slots[i].was_bkcp_used {
+                break;
+            }
+            slots[i].was_bkcp_used = true;
+            slots[i].is_visited = true;
+
+            i = i.div_euclid(10);
+        }
+
+        let mut j = current_pos;
+        while j > 0 {
+            if slots[j].was_divide_used {
+                break;
+            }
+
+            slots[j].was_divide_used = true;
+            slots[j].is_visited = true;
+
+            j = divide_ins.apply(j as u64) as usize;
+        }
+
+        if i != current_pos || j != current_pos {
+            current_pos = i.min(j);
+        } else {
+            current_pos += 1;
+        }
+    }
+
+    // X   X   X       /                   /<
+    //                                              v
+    // 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 36 | 45...
+    // *   *   *       *   *               *        *                                   *
+
+    slots
+        .iter()
+        .enumerate()
+        .filter(|(_, slot)| slot.is_visited)
+        .map(|(idx, _)| idx)
+        .sum()
 }
 
 #[cfg(test)]
@@ -210,15 +296,15 @@ mod test {
 
     #[test]
     fn part_2_example() {
-        let input = InputType::Raw("examples".to_string());
+        let input = InputType::Raw("[9] [*9] [/2] [1->9] [oct] [bksp]".to_string());
         let answer = solve_part_2(input);
-        assert_eq!(answer, 1);
+        assert_eq!(answer, 35332647);
     }
 
     #[test]
     fn part_2() {
         let input = InputType::Raw("[oct] [1->9] [9] [/3] [0->5] [*9] [bksp] [*7] [4]".to_string());
         let answer = solve_part_2(input);
-        assert_eq!(answer, 1);
+        assert_eq!(answer, 38265882);
     }
 }
