@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 ///! template
 use std::fs::read_to_string;
 use std::string::ToString;
@@ -74,33 +74,64 @@ enum InputType {
 
 const SHOVEL: &str = "SHOVEL";
 
-fn solve_part_1(input_type: InputType) -> usize {
+fn solve_part_1(input_type: InputType) -> String {
     let instructions = parse_input(input_type);
 
-    println!("instructions[SHOVEL] {:?}", instructions[SHOVEL]);
+    let mut nodes_in_order = Vec::<String>::new();
+    let mut queue = VecDeque::<String>::new();
 
-    let mut adj_matrix = HashMap::<String, Vec<String>>::new();
+    let mut current_node = SHOVEL.to_string();
+    loop {
+        nodes_in_order.push(current_node.clone());
 
-    for (from, to_ins) in instructions {
-        match to_ins {
+        let current_ins = &instructions[&current_node];
+        match current_ins {
             Instruction::At(_, _) => {}
-            Instruction::From(_, _, node) => {
-                adj_matrix.insert(from, vec![node]);
+            Instruction::From(_, _, n) => {
+                queue.push_back(n.clone());
             }
             Instruction::Between(node_1, node_2) => {
-                adj_matrix.insert(from, vec![node_1, node_2]);
+                queue.push_back(node_1.clone());
+                queue.push_back(node_2.clone());
             }
+        }
+
+        if let Some(ins) = queue.pop_front() {
+            current_node = ins;
+        } else {
+            break;
         }
     }
 
-    // let is_at_ins = instructions
-    //     .iter()
-    //     .filter(|ins| matches!(ins, Instruction::At(_, _)))
-    //     .collect::<Vec<_>>();
+    println!("{:?}", nodes_in_order);
 
-    // println!("{:?}", instructions);
+    let mut nodes_coords = HashMap::<String, (i64, i64)>::new();
+    for node in nodes_in_order.iter().rev() {
+        // println!();
+        // println!("node: {}", node);
 
-    todo!()
+        match instructions[node] {
+            Instruction::At(x, y) => {
+                nodes_coords.insert(node.clone(), (x, y));
+            }
+            Instruction::From(from_x, from_y, ref from_node) => {
+                // println!("\t from -> {} {} {}", from_x, from_y, from_node);
+                let from_node_coords = nodes_coords[from_node];
+                nodes_coords.insert(node.clone(), (from_node_coords.0 + from_x, from_node_coords.1 + from_y));
+            }
+            Instruction::Between(ref n1, ref n2) => {
+                let n1_coords = nodes_coords[n1];
+                let n2_coords = nodes_coords[n2];
+                let new_x = (n1_coords.0 + n2_coords.0) / 2;
+                let new_y = (n1_coords.1 + n2_coords.1) / 2;
+                nodes_coords.insert(node.clone(), (new_x, new_y));
+            }
+        }
+        // println!("nodes_coords: {:?}", nodes_coords);
+    }
+
+    let shovel_coords = nodes_coords[SHOVEL];
+    format!("{},{}", shovel_coords.0, shovel_coords.1)
 }
 
 fn solve_part_2(input_type: InputType) -> usize {
@@ -128,14 +159,14 @@ D is between E and B"
                 .to_string(),
         );
         let answer = solve_part_1(input);
-        assert_eq!(answer, 1);
+        assert_eq!(answer, "10185,13797");
     }
 
     #[test]
     fn part_1() {
         let input = InputType::FilePath("./inputs/input_07.txt".to_string());
         let answer = solve_part_1(input);
-        assert_eq!(answer, 1);
+        assert_eq!(answer, "13156,13841");
     }
 
     #[test]
